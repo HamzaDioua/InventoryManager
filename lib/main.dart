@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/dashboard_page.dart';  
+import 'screens/dashboard_page.dart';  //ghan 3taber rah dija gadito dashbord
 
 void main() {
   runApp(MyApp());
