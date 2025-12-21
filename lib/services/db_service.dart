@@ -5,6 +5,7 @@ import 'package:path/path.dart';
 import '../models/product.dart';
 import '../models/stock_movement.dart';
 
+
 class DBService {
   static final DBService _instance = DBService._internal();
   static Database? _database; 
@@ -75,11 +76,74 @@ class DBService {
     return await db.insert(Constants.tableProducts, product.toMap());
   }
 
- 
+  Future<List<Product>> getAllProducts({bool sortByName = true}) async {
+    final db = await database;
+    String orderBy = sortByName ? '${Constants.colName} ASC' : '${Constants.colId} DESC';
+    var res = await db.query(Constants.tableProducts, orderBy: orderBy);
+    return res.isNotEmpty ? res.map((e) => Product.fromMap(e)).toList() : [];
+  }
+
+  Future<Product?> getProductById(int id) async {
+    final db = await database;
+    var res = await db.query(
+      Constants.tableProducts,
+      where: '${Constants.colId} = ?',
+      whereArgs: [id],
+    );
+    return res.isNotEmpty ? Product.fromMap(res.first) : null;
+  }
+
+  Future<Product?> getProductByReference(String reference) async {
+    final db = await database;
+    var res = await db.query(
+      Constants.tableProducts,
+      where: '${Constants.colReference} = ?',
+      whereArgs: [reference],
+    );
+    return res.isNotEmpty ? Product.fromMap(res.first) : null;
+  }
+
+  Future<Product?> getProductByQrData(String qrData) async {
+    final db = await database;
+    var res = await db.query(
+      Constants.tableProducts,
+      where: '${Constants.colQrData} = ?',
+      whereArgs: [qrData],
+    );
+    return res.isNotEmpty ? Product.fromMap(res.first) : null;
+  }
+
+  Future<int> updateProduct(Product product) async {
+    final db = await database;
+    return await db.update(
+      Constants.tableProducts,
+      product.toMap(),
+      where: '${Constants.colId} = ?',
+      whereArgs: [product.id],
+    );
+  }
+
+  Future<int> deleteProduct(int id) async {
+    final db = await database;
+
+    await db.delete(
+      Constants.tableStockMovements,
+      where: '${Constants.colProductId} = ?',
+      whereArgs: [id],
+    );
+
+    
+    return await db.delete(
+      Constants.tableProducts,
+      where: '${Constants.colId} = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<int> insertMovement(StockMovement movement) async {
     final db = await database;
     return await db.insert(Constants.tableStockMovements, movement.toMap());
   }
 
-  // Autres méthodes pour gérer les produits et mouvements peuvent être ajoutées ici...
+  
 }

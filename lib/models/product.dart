@@ -32,18 +32,19 @@ class Product {
     };
   }
 
-  factory Product.fromMap(Map<String,dynamic>map){
-    return Product(
-      id: map['id'],
-      name: map['name'],
-      reference: map['reference'],
-      category: map['category'],
-      quantity: map['quantity'],
-      minQuantity: map['minQuantity'],
-      price: map['price'],
-      imagePath: map['imagePath'],
-      qrData: map['qrData'],
-    );}
+  factory Product.fromMap(Map<String, dynamic> map) {
+  return Product(
+    id: map['id'] ?? 0,  
+    name: map['name'] ?? '',  
+    reference: map['reference'] ?? '',  
+    category: map['category'] ?? '',  
+    quantity: map['quantity'] ?? 0,  
+    minQuantity: map['minQuantity'] ?? 0, 
+    price: map['price'] ?? 0.0,  
+    imagePath: map['imagePath'] ?? '',  
+    qrData: map['qrData'] ?? '',  
+  );
+}
 
   static bool validateQuantity(int quantity) => quantity >= 0;
   static bool validateMinQuantity(int minQuantity) => minQuantity >= 0;
