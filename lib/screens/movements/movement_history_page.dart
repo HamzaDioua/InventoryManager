@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/stock_movement.dart';
+import '../../providers/inventory_provider.dart';
 import '../../widgets/empty_state.dart';
-import 'ui_movement.dart';
 
 class MovementHistoryPage extends StatefulWidget {
-  final String productName;
-  final List<UiMovement> movements;
+  final int productId;
 
   const MovementHistoryPage({
     super.key,
-    required this.productName,
-    required this.movements,
+    required this.productId,
   });
 
   @override
@@ -17,79 +18,112 @@ class MovementHistoryPage extends StatefulWidget {
 }
 
 class _MovementHistoryPageState extends State<MovementHistoryPage> {
-  String _filter = 'Tous'; // Tous | Entrées | Sorties
+  String _filter = 'all'; // all | in | out
 
-  List<UiMovement> get _filtered {
-    final sorted = [...widget.movements]..sort((a, b) => b.date.compareTo(a.date));
-
-    if (_filter == 'Entrées') {
-      return sorted.where((m) => m.type == UiMovementType.input).toList();
-    }
-    if (_filter == 'Sorties') {
-      return sorted.where((m) => m.type == UiMovementType.output).toList();
-    }
-    return sorted;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await context.read<InventoryProvider>().refreshMovementsForProduct(widget.productId);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = _filtered;
+    return Consumer<InventoryProvider>(
+      builder: (context, provider, child) {
+        final name = provider.productNameById(widget.productId);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Mouvements • ${widget.productName}'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Wrap(
-              spacing: 8,
+        final raw = provider.movementsForProduct.where((m) => m.productId == widget.productId).toList();
+
+        final list = raw.where((m) {
+          if (_filter == 'in') return m.type == MovementType.inType;
+          if (_filter == 'out') return m.type == MovementType.outType;
+          return true;
+        }).toList();
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('Mouvements • $name'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                onPressed: () => provider.refreshMovementsForProduct(widget.productId),
+              ),
+            ],
+          ),
+          body: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
               children: [
-                ChoiceChip(
-                  label: const Text('Tous'),
-                  selected: _filter == 'Tous',
-                  onSelected: (_) => setState(() => _filter = 'Tous'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Tous'),
+                      selected: _filter == 'all',
+                      onSelected: (_) => setState(() => _filter = 'all'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Entrées'),
+                      selected: _filter == 'in',
+                      onSelected: (_) => setState(() => _filter = 'in'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Sorties'),
+                      selected: _filter == 'out',
+                      onSelected: (_) => setState(() => _filter = 'out'),
+                    ),
+                  ],
                 ),
-                ChoiceChip(
-                  label: const Text('Entrées'),
-                  selected: _filter == 'Entrées',
-                  onSelected: (_) => setState(() => _filter = 'Entrées'),
-                ),
-                ChoiceChip(
-                  label: const Text('Sorties'),
-                  selected: _filter == 'Sorties',
-                  onSelected: (_) => setState(() => _filter = 'Sorties'),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: provider.loadingMovements && raw.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : list.isEmpty
+                          ? const EmptyState(
+                              title: 'Aucun mouvement',
+                              subtitle: 'Scanne un produit pour enregistrer une entrée/sortie.',
+                            )
+                          : ListView.builder(
+                              itemCount: list.length,
+                              itemBuilder: (_, i) {
+                                final m = list[i];
+                                final isEntry = m.type == MovementType.inType;
+                                return Card(
+                                  child: ListTile(
+                                    leading: CircleAvatar(
+                                      backgroundColor: isEntry ? Colors.green : Colors.orange,
+                                      child: Icon(isEntry ? Icons.add : Icons.remove, color: Colors.white),
+                                    ),
+                                    title: Text('${isEntry ? 'Entrée' : 'Sortie'} • ${m.quantity}'),
+                                    subtitle: Text(
+                                      '${_formatDate(m.date)}${m.note.trim().isNotEmpty ? '\nNote: ${m.note}' : ''}',
+                                    ),
+                                    isThreeLine: m.note.trim().isNotEmpty,
+                                  ),
+                                );
+                              },
+                            ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: list.isEmpty
-                  ? const EmptyState(
-                      title: 'Aucun mouvement',
-                      subtitle: 'Aucun historique disponible pour ce produit.',
-                    )
-                  : ListView.builder(
-                      itemCount: list.length,
-                      itemBuilder: (_, i) {
-                        final m = list[i];
-                        final isIn = m.type == UiMovementType.input;
-                        return Card(
-                          child: ListTile(
-                            leading: Icon(isIn ? Icons.call_received : Icons.call_made),
-                            title: Text('${m.typeLabel} • ${m.quantity}'),
-                            subtitle: Text(
-                              '${m.date.toLocal()}'.split('.').first + (m.note?.isNotEmpty == true ? '\nNote: ${m.note}' : ''),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
+  }
+
+  String _formatDate(String iso) {
+    try {
+      final d = DateTime.parse(iso);
+      final day = d.day.toString().padLeft(2, '0');
+      final month = d.month.toString().padLeft(2, '0');
+      final hour = d.hour.toString().padLeft(2, '0');
+      final minute = d.minute.toString().padLeft(2, '0');
+      return '$day/$month $hour:$minute';
+    } catch (_) {
+      return iso;
+    }
   }
 }

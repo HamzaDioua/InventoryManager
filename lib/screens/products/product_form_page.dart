@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'ui_product.dart';
+import '../../models/product.dart';
 
 class ProductFormPage extends StatefulWidget {
-  final UiProduct? existing;
+  final Product? existing;
   const ProductFormPage({super.key, this.existing});
 
   @override
@@ -42,23 +42,34 @@ class _ProductFormPageState extends State<ProductFormPage> {
     super.dispose();
   }
 
-  int _parseInt(String v) => int.tryParse(v.trim()) ?? 0;
-  double _parseDouble(String v) => double.tryParse(v.trim()) ?? 0;
-
-  void _save() {
+  void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final created = UiProduct(
-      id: widget.existing?.id ?? DateTime.now().millisecondsSinceEpoch,
-      name: _name.text.trim(),
-      reference: _ref.text.trim(),
-      category: _cat.text.trim(),
-      quantity: _parseInt(_qty.text),
-      minQuantity: _parseInt(_min.text),
-      price: _parseDouble(_price.text),
+    final name = _name.text.trim();
+    final reference = _ref.text.trim();
+    final category = _cat.text.trim().isEmpty ? 'Other' : _cat.text.trim();
+
+    final quantity = int.tryParse(_qty.text.trim()) ?? 0;
+    final minQty = int.tryParse(_min.text.trim()) ?? 0;
+
+    final price = double.tryParse(_price.text.trim().replaceAll(',', '.')) ?? 0.0;
+
+    final old = widget.existing;
+
+    final product = Product(
+      id: old?.id,
+      name: name,
+      reference: reference,
+      category: category,
+      quantity: quantity,
+      minQuantity: minQty,
+      price: price,
+      imagePath: old?.imagePath ?? '',
+      // offline : au début on peut mettre qrData = reference
+      qrData: (old?.qrData.isNotEmpty == true) ? old!.qrData : reference,
     );
 
-    Navigator.of(context).pop(created);
+    Navigator.pop(context, product);
   }
 
   @override
@@ -66,80 +77,78 @@ class _ProductFormPageState extends State<ProductFormPage> {
     final isEdit = widget.existing != null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isEdit ? 'Modifier produit' : 'Ajouter produit')),
+      appBar: AppBar(
+        title: Text(isEdit ? 'Modifier produit' : 'Ajouter produit'),
+      ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Form(
           key: _formKey,
           child: ListView(
             children: [
               TextFormField(
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Nom', border: OutlineInputBorder()),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Nom obligatoire' : null,
+                decoration: const InputDecoration(labelText: 'Nom'),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Nom requis' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: _ref,
-                decoration: const InputDecoration(labelText: 'Référence', border: OutlineInputBorder()),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Référence obligatoire' : null,
+                decoration: const InputDecoration(labelText: 'Référence'),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Référence requise' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: _cat,
-                decoration: const InputDecoration(labelText: 'Catégorie', border: OutlineInputBorder()),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Catégorie obligatoire' : null,
+                decoration: const InputDecoration(labelText: 'Catégorie'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
                     child: TextFormField(
                       controller: _qty,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Quantité', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'Quantité'),
                       validator: (v) {
                         final n = int.tryParse((v ?? '').trim());
-                        if (n == null) return 'Nombre invalide';
-                        if (n < 0) return 'Doit être ≥ 0';
+                        if (n == null || n < 0) return 'Quantité invalide';
                         return null;
                       },
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: TextFormField(
                       controller: _min,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Stock minimum', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'Min'),
                       validator: (v) {
                         final n = int.tryParse((v ?? '').trim());
-                        if (n == null) return 'Nombre invalide';
-                        if (n < 0) return 'Doit être ≥ 0';
+                        if (n == null || n < 0) return 'Min invalide';
                         return null;
                       },
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Prix', border: OutlineInputBorder()),
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Prix'),
                 validator: (v) {
-                  final n = double.tryParse((v ?? '').trim());
-                  if (n == null) return 'Nombre invalide';
-                  if (n < 0) return 'Doit être ≥ 0';
+                  final n = double.tryParse((v ?? '').trim().replaceAll(',', '.'));
+                  if (n == null || n < 0) return 'Prix invalide';
                   return null;
                 },
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: _save,
-                icon: const Icon(Icons.save),
-                label: Text(isEdit ? 'Mettre à jour' : 'Enregistrer'),
-              ),
+                onPressed: _submit,
+                icon: const Icon(Icons.check),
+                label: Text(isEdit ? 'Enregistrer' : 'Ajouter'),
+              )
             ],
           ),
         ),

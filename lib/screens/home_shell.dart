@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'placeholders/dashboard_placeholder_page.dart';
-import 'placeholders/scan_placeholder_page.dart';
-import 'placeholders/stats_placeholder_page.dart';
+import 'dashboard/dashboard_page.dart';
+import 'scan/scan_qr_page.dart';
+import 'stats/stats_page.dart';
 import 'products/products_list_page.dart';
+
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -15,12 +16,13 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 1; // start on Products (index 1)
 
-  final _pages = const [
-    DashboardPlaceholderPage(),
-    ProductsListPage(),
-    ScanPlaceholderPage(),
-    StatsPlaceholderPage(),
-  ];
+ final _pages = const [
+  DashboardPage(),
+  ProductsListPage(),
+  ScanQRPage(),
+  StatsPage(),
+];
+
 
   @override
   Widget build(BuildContext context) {

@@ -1,49 +1,114 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../../providers/test_provider.dart';
 
-class StatsPage extends StatelessWidget {
+import '../../models/stock_movement.dart';
+import '../../providers/inventory_provider.dart';
+
+class StatsPage extends StatefulWidget {
   const StatsPage({super.key});
 
   @override
+  State<StatsPage> createState() => _StatsPageState();
+}
+
+class _StatsPageState extends State<StatsPage> {
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+
+    final provider = context.read<InventoryProvider>();
+    provider.refreshAllMovements();
+    provider.refreshProducts();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Statistiques'),
-        backgroundColor: Colors.teal,
-      ),
-      body: Consumer<TestInventoryProvider>(
-        builder: (context, provider, child) {
-          return SingleChildScrollView(
+    return Consumer<InventoryProvider>(
+      builder: (context, provider, child) {
+        final movements = provider.allMovements;
+        final counts = provider.movementCountsFromAllMovements(movements);
+        final entries = counts['entries'] ?? 0;
+        final exits = counts['exits'] ?? 0;
+
+        final byCategory = provider.stockValueByCategory;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Statistiques'),
+            backgroundColor: Colors.teal,
+            actions: [
+              IconButton(
+                onPressed: () async {
+                  await provider.refreshAllMovements();
+                  await provider.refreshProducts();
+                },
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Graphique 1 : Entrées vs Sorties
-                _buildEntriesVsExitsChart(provider),
-                
+                _buildEntriesVsExitsChart(entries, exits),
                 const SizedBox(height: 32),
-                
-                // Graphique 2 : Valeur par catégorie
-                _buildValueByCategoryChart(provider),
-                
+                _buildValueByCategoryChart(byCategory),
                 const SizedBox(height: 32),
-                
-                // Liste de tous les mouvements
                 _buildAllMovements(provider),
               ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildEntriesVsExitsChart(TestInventoryProvider provider) {
-    final data = provider.getEntriesVsExits();
-    final totalMovements = data['Entrées']! + data['Sorties']!;
-    
+  // -----------------------------
+  // Helpers (MAD formatting)
+  // -----------------------------
+  String _formatMadAxis(double v) {
+    // axe Y: court et lisible
+    if (v >= 1000000) {
+      return '${(v / 1000000).toStringAsFixed(1)}M';
+    }
+    if (v >= 1000) {
+      return '${(v / 1000).toStringAsFixed(0)}k';
+    }
+    return v.toStringAsFixed(0);
+  }
+
+  String _formatMadFull(double v) {
+    // affichage dans UI si besoin (ex: 17 500 MAD)
+    final s = v.toStringAsFixed(0);
+    final withSpace = s.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]} ',
+    );
+    return '$withSpace MAD';
+  }
+
+  double _niceInterval(double maxY) {
+    // interval "propre" pour l'axe Y
+    if (maxY <= 0) return 1;
+    final candidates = <double>[500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+    for (final c in candidates) {
+      if (maxY / c <= 6) return c; // ~ <= 6 lignes
+    }
+    return (maxY / 5).ceilToDouble();
+  }
+
+  // -----------------------------
+  // Pie chart: entries vs exits
+  // -----------------------------
+  Widget _buildEntriesVsExitsChart(int entries, int exits) {
+    final total = entries + exits;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -52,134 +117,50 @@ class StatsPage extends StatelessWidget {
           children: [
             const Text(
               'Entrées vs Sorties',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 24),
-            
-            // Cas: Pas de données
-            if (totalMovements == 0)
-              Container(
+            const SizedBox(height: 16),
+            if (total == 0)
+              SizedBox(
                 height: 200,
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.bar_chart_outlined,
-                      size: 64,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Aucun mouvement enregistré',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
+                child: Center(
+                  child: Text(
+                    'Aucun mouvement pour le moment',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
                 ),
               )
             else
-              // Cas: Données disponibles
-              Column(
-                children: [
-                  SizedBox(
-                    height: 200,
-                    child: BarChart(
-                      BarChartData(
-                        alignment: BarChartAlignment.spaceAround,
-                        maxY: (data['Entrées']! > data['Sorties']! 
-                            ? data['Entrées']! 
-                            : data['Sorties']!).toDouble() + 2,
-                        barGroups: [
-                          BarChartGroupData(
-                            x: 0,
-                            barRods: [
-                              BarChartRodData(
-                                toY: data['Entrées']!.toDouble(),
-                                color: Colors.green,
-                                width: 40,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(4),
-                                ),
-                              ),
-                            ],
-                          ),
-                          BarChartGroupData(
-                            x: 1,
-                            barRods: [
-                              BarChartRodData(
-                                toY: data['Sorties']!.toDouble(),
-                                color: Colors.orange,
-                                width: 40,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(4),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        titlesData: FlTitlesData(
-                          leftTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 40,
-                            ),
-                          ),
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              getTitlesWidget: (value, meta) {
-                                if (value == 0) {
-                                  return const Padding(
-                                    padding: EdgeInsets.only(top: 8),
-                                    child: Text(
-                                      'Entrées',
-                                      style: TextStyle(fontWeight: FontWeight.bold),
-                                    ),
-                                  );
-                                }
-                                if (value == 1) {
-                                  return const Padding(
-                                    padding: EdgeInsets.only(top: 8),
-                                    child: Text(
-                                      'Sorties',
-                                      style: TextStyle(fontWeight: FontWeight.bold),
-                                    ),
-                                  );
-                                }
-                                return const Text('');
-                              },
-                            ),
-                          ),
-                          topTitles: AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          rightTitles: AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                        ),
-                        gridData: FlGridData(show: true),
-                        borderData: FlBorderData(
-                          show: true,
-                          border: Border.all(color: Colors.grey.shade300),
+              SizedBox(
+                height: 220,
+                child: PieChart(
+                  PieChartData(
+                    sectionsSpace: 2,
+                    centerSpaceRadius: 35,
+                    sections: [
+                      PieChartSectionData(
+                        value: entries.toDouble(),
+                        title: 'Entrées\n$entries',
+                        radius: 80,
+                        titleStyle: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildLegend('Entrées', Colors.green, data['Entrées']!),
-                      _buildLegend('Sorties', Colors.orange, data['Sorties']!),
+                      PieChartSectionData(
+                        value: exits.toDouble(),
+                        title: 'Sorties\n$exits',
+                        radius: 80,
+                        titleStyle: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ),
-                ],
+                ),
               ),
           ],
         ),
@@ -187,10 +168,29 @@ class StatsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildValueByCategoryChart(TestInventoryProvider provider) {
-    final data = provider.getValueByCategory();
-    final colors = [Colors.blue, Colors.purple, Colors.teal, Colors.pink];
-    
+  // -----------------------------
+  // Bar chart: value by category
+  // -----------------------------
+  Widget _buildValueByCategoryChart(Map<String, double> byCategory) {
+    if (byCategory.isEmpty) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'Aucune donnée catégorie',
+            style: TextStyle(color: Colors.grey.shade600),
+          ),
+        ),
+      );
+    }
+
+    final keys = byCategory.keys.toList()..sort();
+    final values = keys.map((k) => byCategory[k] ?? 0).toList();
+
+    final maxVal = values.isEmpty ? 0.0 : values.reduce((a, b) => a > b ? a : b);
+    final interval = _niceInterval(maxVal);
+    final maxY = (maxVal <= 0) ? 1.0 : (maxVal + interval); // un peu de marge en haut
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -198,90 +198,152 @@ class StatsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Valeur Stock par Catégorie',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              'Valeur du stock par catégorie',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 24),
-            
-            // Cas: Pas de données
-            if (data.isEmpty)
-              Container(
-                height: 200,
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.pie_chart_outline,
-                      size: 64,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Aucun produit enregistré',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade600,
+            const SizedBox(height: 6),
+            Text(
+              'Montants en MAD',
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 260,
+              child: BarChart(
+                BarChartData(
+                  minY: 0,
+                  maxY: maxY,
+                  barGroups: List.generate(keys.length, (i) {
+                    return BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: values[i],
+                          width: 18,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ],
+                    );
+                  }),
+                  titlesData: FlTitlesData(
+                    // ✅ AXE Y FIXÉ: labels lisibles + espace réservé
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 64,
+                        interval: interval,
+                    getTitlesWidget: (value, meta) {
+                            final label = _formatMadAxis(value);
+                            return SideTitleWidget(
+                              meta: meta,
+                              space: 8,
+                              child: SizedBox(
+                                width: 58,
+                                child: Text(
+                                  label,
+                                  textAlign: TextAlign.right,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            );
+                          },
                       ),
                     ),
-                  ],
-                ),
-              )
-            else
-              // Cas: Données disponibles
-              Column(
-                children: [
-                  SizedBox(
-                    height: 200,
-                    child: PieChart(
-                      PieChartData(
-                        sections: data.entries.map((entry) {
-                          final index = data.keys.toList().indexOf(entry.key);
-                          return PieChartSectionData(
-                            value: entry.value,
-                            title: '${entry.value.toStringAsFixed(0)}€',
-                            color: colors[index % colors.length],
-                            radius: 80,
-                            titleStyle: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
+                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          final i = value.toInt();
+                          if (i < 0 || i >= keys.length) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: SizedBox(
+                              width: 70,
+                              child: Text(
+                                keys[i],
+                                style: const TextStyle(fontSize: 10),
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           );
-                        }).toList(),
-                        sectionsSpace: 2,
-                        centerSpaceRadius: 40,
+                        },
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  ...data.entries.map((entry) {
-                    final index = data.keys.toList().indexOf(entry.key);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: colors[index % colors.length],
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${entry.key}: ${entry.value.toStringAsFixed(2)} €',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
+                  gridData: const FlGridData(show: true),
+                  borderData: FlBorderData(show: false),
+                  // optionnel: afficher tooltip avec MAD complet
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final cat = keys[group.x.toInt()];
+                        final val = values[group.x.toInt()];
+                        return BarTooltipItem(
+                          '$cat\n${_formatMadFull(val)}',
+                          const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // -----------------------------
+  // List all movements
+  // -----------------------------
+  Widget _buildAllMovements(InventoryProvider provider) {
+    final list = provider.allMovements;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tous les mouvements',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            if (provider.loadingMovements && list.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (list.isEmpty)
+              Text('Aucun mouvement', style: TextStyle(color: Colors.grey.shade600))
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: list.length,
+                itemBuilder: (context, index) {
+                  final m = list[index];
+                  final p = provider.products.where((x) => x.id == m.productId).toList();
+                  final productName = p.isNotEmpty ? p.first.name : 'Produit #${m.productId}';
+
+                  final date = _parseDate(m.date);
+                  final isEntry = m.type == MovementType.inType;
+
+                  return ListTile(
+                    leading: CircleAvatar(
+                      child: Icon(isEntry ? Icons.add : Icons.remove),
+                    ),
+                    title: Text(productName),
+                    subtitle: Text('${isEntry ? 'Entrée' : 'Sortie'} - ${m.quantity} | ${m.note}'),
+                    trailing: Text(_formatDate(date), style: const TextStyle(fontSize: 12)),
+                  );
+                },
               ),
           ],
         ),
@@ -289,100 +351,12 @@ class StatsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildAllMovements(TestInventoryProvider provider) {
-    final movements = provider.movements;
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Tous les mouvements',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
-        
-        if (movements.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: Center(
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.inbox_outlined,
-                      size: 64,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Aucun mouvement',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          )
-        else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: movements.length,
-            itemBuilder: (context, index) {
-              final movement = movements[index];
-              return Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor:
-                        movement.isEntry ? Colors.green : Colors.orange,
-                    child: Icon(
-                      movement.isEntry ? Icons.add : Icons.remove,
-                      color: Colors.white,
-                    ),
-                  ),
-                  title: Text(movement.productName),
-                  subtitle: Text(
-                    '${movement.isEntry ? 'Entrée' : 'Sortie'} - ${movement.quantity} unités\n${movement.note ?? ''}',
-                  ),
-                  trailing: Text(
-                    _formatDate(movement.date),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-              );
-            },
-          ),
-      ],
-    );
-  }
-
-  Widget _buildLegend(String label, Color color, int count) {
-    return Row(
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '$label: $count',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
-      ],
-    );
+  DateTime _parseDate(String iso) {
+    try {
+      return DateTime.parse(iso);
+    } catch (_) {
+      return DateTime.now();
+    }
   }
 
   String _formatDate(DateTime date) {

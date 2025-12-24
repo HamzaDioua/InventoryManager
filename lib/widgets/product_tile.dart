@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../screens/products/ui_product.dart';
+import '../models/product.dart';
 
 class ProductTile extends StatelessWidget {
-  final UiProduct product;
+  final Product product;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -15,42 +15,46 @@ class ProductTile extends StatelessWidget {
     required this.onDelete,
   });
 
-  bool get isLowStock => product.quantity < product.minQuantity;
-
   @override
   Widget build(BuildContext context) {
+    final isLow = product.quantity <= product.minQuantity;
+
     return Card(
       child: ListTile(
         onTap: onTap,
-        title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text('${product.reference} • ${product.category}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        title: Row(
           children: [
-            if (isLowStock)
-              const Padding(
-                padding: EdgeInsets.only(right: 8),
-                child: Icon(Icons.warning_amber_rounded),
+            Expanded(
+              child: Text(
+                product.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+                overflow: TextOverflow.ellipsis,
               ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('Stock: ${product.quantity}'),
-                Text('Min: ${product.minQuantity}', style: Theme.of(context).textTheme.bodySmall),
-              ],
             ),
-            const SizedBox(width: 8),
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                if (v == 'edit') onEdit();
-                if (v == 'delete') onDelete();
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Modifier')),
-                PopupMenuItem(value: 'delete', child: Text('Supprimer')),
-              ],
-            ),
+            if (isLow)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'Stock faible',
+                  style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
+        subtitle: Text('Réf: ${product.reference} • ${product.category}\nStock: ${product.quantity} (min ${product.minQuantity})'),
+        isThreeLine: true,
+        trailing: PopupMenuButton<String>(
+          onSelected: (v) {
+            if (v == 'edit') onEdit();
+            if (v == 'delete') onDelete();
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text('Modifier')),
+            PopupMenuItem(value: 'delete', child: Text('Supprimer')),
           ],
         ),
       ),

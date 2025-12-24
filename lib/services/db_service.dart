@@ -22,15 +22,19 @@ class DBService {
   }
 
   
-  Future<Database> initDatabase() async {
-    String path = join(await getDatabasesPath(), 'inventory.db');
+ Future<Database> initDatabase() async {
+  final dbDir = await getDatabasesPath();
+  final path = join(dbDir, 'inventory.db');
+  print('DB DIR = $dbDir');
+  print('DB PATH = $path');
 
-    return await openDatabase(
-      path,
-      version: 1,
-      onCreate: _onCreate,
-    );
-  }
+  return await openDatabase(
+    path,
+    version: 1,
+    onCreate: _onCreate,
+  );
+}
+
 
   Future<void> _onCreate(Database db, int version) async {
     
