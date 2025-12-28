@@ -20,14 +20,20 @@ class StockMovement {
   });
 
   Map<String, dynamic> toMap() {
-    return {
-      Constants.colMovementId: id,
+    final map = {
       Constants.colProductId: productId,
       Constants.colType: type.toString().split('.').last,
       Constants.colMovementQuantity: quantity,
       Constants.colDate: date,
       Constants.colNote: note,
     };
+    
+    // N'inclure l'ID que s'il n'est pas 0 (pour les updates)
+    if (id != 0) {
+      map[Constants.colMovementId] = id;
+    }
+    
+    return map;
   }
 
   factory StockMovement.fromMap(Map<String, dynamic> map) {

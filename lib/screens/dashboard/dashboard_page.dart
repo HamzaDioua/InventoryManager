@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../providers/inventory_provider.dart';
 import '../../widgets/dashboard_card.dart';
+import '../alerts/low_stock_page.dart';
+import '../products/products_list_page.dart';
 import '../scan/scan_qr_page.dart';
 import '../stats/stats_page.dart';
 
@@ -21,6 +23,11 @@ class DashboardPage extends StatelessWidget {
             title: const Text('Tableau de Bord'),
             backgroundColor: Colors.teal,
             actions: [
+              IconButton(
+                icon: const Icon(Icons.file_download),
+                tooltip: 'Exporter',
+                onPressed: () => _showExportDialog(context, provider),
+              ),
               IconButton(
                 icon: const Icon(Icons.refresh),
                 tooltip: 'Rafraîchir',
@@ -129,6 +136,12 @@ class DashboardPage extends StatelessWidget {
                 value: provider.totalProducts.toString(),
                 icon: Icons.inventory_2,
                 color: Colors.blue,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProductsListPage()),
+                  );
+                },
               ),
             ),
             const SizedBox(width: 12),
@@ -161,11 +174,9 @@ class DashboardPage extends StatelessWidget {
           icon: Icons.warning,
           color: alertCount > 0 ? Colors.red : Colors.green,
           onTap: () {
-            // Pour l’instant : pas de route /alerts (B doit connecter la page alertes à SQLite)
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Alertes (stock faible) : $alertCount'),
-              ),
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LowStockPage()),
             );
           },
         ),
@@ -275,5 +286,87 @@ class DashboardPage extends StatelessWidget {
     final hour = date.hour.toString().padLeft(2, '0');
     final minute = date.minute.toString().padLeft(2, '0');
     return '$day/$month $hour:$minute';
+  }
+
+  void _showExportDialog(BuildContext context, InventoryProvider provider) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Exporter les données'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.inventory_2, color: Colors.blue),
+              title: const Text('Inventaire complet'),
+              subtitle: const Text('Export de tous les produits'),
+              onTap: () async {
+                Navigator.pop(dialogContext);
+                await _exportInventory(context, provider);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.assessment, color: Colors.green),
+              title: const Text('Rapport complet'),
+              subtitle: const Text('Inventaire + statistiques'),
+              onTap: () async {
+                Navigator.pop(dialogContext);
+                await _exportCompleteReport(context, provider);
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Annuler'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportInventory(BuildContext context, InventoryProvider provider) async {
+    try {
+      await provider.exportInventoryToCSV();
+      
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Inventaire exporté avec succès ! 📄'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de l\'export: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportCompleteReport(BuildContext context, InventoryProvider provider) async {
+    try {
+      await provider.exportCompleteReport();
+      
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Rapport complet exporté avec succès ! 📊'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de l\'export: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

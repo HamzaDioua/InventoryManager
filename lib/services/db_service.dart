@@ -207,8 +207,7 @@ class DBService {
 
       await txn.insert(
         Constants.tableStockMovements, 
-        movement.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace
+        movement.toMap()
       );
     });
   }

@@ -141,6 +141,7 @@ class _StatsPageState extends State<StatsPage> {
                       PieChartSectionData(
                         value: entries.toDouble(),
                         title: 'Entrées\n$entries',
+                        color: Colors.green,
                         radius: 80,
                         titleStyle: const TextStyle(
                           color: Colors.white,
@@ -151,6 +152,7 @@ class _StatsPageState extends State<StatsPage> {
                       PieChartSectionData(
                         value: exits.toDouble(),
                         title: 'Sorties\n$exits',
+                        color: Colors.orange,
                         radius: 80,
                         titleStyle: const TextStyle(
                           color: Colors.white,

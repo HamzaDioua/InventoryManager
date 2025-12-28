@@ -112,6 +112,88 @@ class _ProductsListPageState extends State<ProductsListPage> {
     );
   }
 
+  Future<void> _showExportDialog(BuildContext context) async {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Exporter les données'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.inventory_2, color: Colors.blue),
+              title: const Text('Inventaire complet'),
+              subtitle: const Text('Export de tous les produits'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _exportInventory();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.assessment, color: Colors.green),
+              title: const Text('Rapport complet'),
+              subtitle: const Text('Inventaire + statistiques'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _exportCompleteReport();
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportInventory() async {
+    try {
+      await context.read<InventoryProvider>().exportInventoryToCSV();
+      
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Inventaire exporté avec succès ! 📄'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de l\'export: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportCompleteReport() async {
+    try {
+      await context.read<InventoryProvider>().exportCompleteReport();
+      
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Rapport complet exporté avec succès ! 📊'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de l\'export: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
@@ -123,6 +205,11 @@ class _ProductsListPageState extends State<ProductsListPage> {
           appBar: AppBar(
             title: const Text('Produits'),
             actions: [
+              IconButton(
+                tooltip: 'Exporter en CSV',
+                icon: const Icon(Icons.file_download),
+                onPressed: () => _showExportDialog(context),
+              ),
               IconButton(
                 tooltip: 'Alertes stock faible',
                 icon: const Icon(Icons.warning_amber_rounded),
@@ -153,13 +240,9 @@ class _ProductsListPageState extends State<ProductsListPage> {
               children: [
                 TextField(
                   controller: _searchCtrl,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
                     hintText: 'Rechercher (nom ou référence)',
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.filter_alt),
-                      onPressed: _applyFilters,
-                    ),
                   ),
                   onChanged: (_) => _applyFilters(),
                 ),

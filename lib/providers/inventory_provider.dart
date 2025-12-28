@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/product.dart';
 import '../models/stock_movement.dart';
 import '../services/db_service.dart';
+import '../services/export_service.dart';
 
 /// Pour le Dashboard (membre C)
 class DashboardMovementItem {
@@ -231,7 +232,7 @@ Future<void> seedIfEmpty() async {
 
 
 void ensureQrData(Product p) {
-  if ((p.qrData == null || p.qrData.trim().isEmpty) && p.reference.trim().isNotEmpty) {
+  if (p.qrData.trim().isEmpty && p.reference.trim().isNotEmpty) {
     p.qrData = p.reference; // QR = référence produit
   }
 }
@@ -368,8 +369,56 @@ void ensureQrData(Product p) {
   // Pour la page Alertes (low stock)
   bool isLowStock(Product p) => p.quantity < p.minQuantity;
 
+  // ============== EXPORT ==============
+  Future<void> exportInventoryToCSV() async {
+    lastError = null;
+    notifyListeners();
 
+    try {
+      await ExportService.exportProductsToCSV(products);
+    } catch (e) {
+      lastError = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
 
+  Future<void> exportMovementsToCSV() async {
+    lastError = null;
+    notifyListeners();
 
+    try {
+      // Créer une map des noms de produits
+      final productNamesMap = <int, String>{};
+      for (final p in products) {
+        if (p.id != null) {
+          productNamesMap[p.id!] = p.name;
+        }
+      }
+
+      await ExportService.exportMovementsToCSV(allMovements, productNamesMap);
+    } catch (e) {
+      lastError = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> exportCompleteReport() async {
+    lastError = null;
+    notifyListeners();
+
+    try {
+      await ExportService.exportCompleteReport(
+        products,
+        totalStockValue,
+        alertCount,
+      );
+    } catch (e) {
+      lastError = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
 
 }
