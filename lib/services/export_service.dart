@@ -6,10 +6,10 @@ import '../models/product.dart';
 import '../models/stock_movement.dart';
 
 class ExportService {
-  /// Exporte la liste des produits en format CSV
+  
   static Future<void> exportProductsToCSV(List<Product> products) async {
     try {
-      // Créer les en-têtes
+      
       List<List<dynamic>> rows = [];
       rows.add([
         'ID',
@@ -24,7 +24,7 @@ class ExportService {
         'QR Data',
       ]);
 
-      // Ajouter les données des produits
+      
       for (var product in products) {
         final stockValue = product.quantity * product.price;
         final status = product.quantity < product.minQuantity ? 'Stock Faible' : 'OK';
@@ -43,17 +43,17 @@ class ExportService {
         ]);
       }
 
-      // Convertir en CSV
+      
       String csv = const ListToCsvConverter().convert(rows);
 
-      // Sauvegarder le fichier
+      
       final directory = await _getExportDirectory();
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
       final filePath = '${directory.path}/inventaire_$timestamp.csv';
       final file = File(filePath);
       await file.writeAsString(csv);
 
-      // Partager le fichier
+      
       await Share.shareXFiles(
         [XFile(filePath)],
         subject: 'Export Inventaire',
@@ -69,7 +69,7 @@ class ExportService {
     Map<int, String> productNames,
   ) async {
     try {
-      // Créer les en-têtes
+      
       List<List<dynamic>> rows = [];
       rows.add([
         'ID',
@@ -80,7 +80,7 @@ class ExportService {
         'Note',
       ]);
 
-      // Ajouter les données des mouvements
+      
       for (var movement in movements) {
         final productName = productNames[movement.productId] ?? 'Produit #${movement.productId}';
         final type = movement.type == MovementType.inType ? 'Entrée' : 'Sortie';
@@ -95,17 +95,17 @@ class ExportService {
         ]);
       }
 
-      // Convertir en CSV
+      
       String csv = const ListToCsvConverter().convert(rows);
 
-      // Sauvegarder le fichier
+      
       final directory = await _getExportDirectory();
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
       final filePath = '${directory.path}/mouvements_$timestamp.csv';
       final file = File(filePath);
       await file.writeAsString(csv);
 
-      // Partager le fichier
+      
       await Share.shareXFiles(
         [XFile(filePath)],
         subject: 'Export Mouvements',
@@ -116,7 +116,7 @@ class ExportService {
     }
   }
 
-  /// Exporte un rapport complet (produits + statistiques)
+  
   static Future<void> exportCompleteReport(
     List<Product> products,
     double totalStockValue,
@@ -125,14 +125,14 @@ class ExportService {
     try {
       List<List<dynamic>> rows = [];
       
-      // Section Statistiques
+      
       rows.add(['=== STATISTIQUES GÉNÉRALES ===']);
       rows.add(['Total Produits', products.length]);
       rows.add(['Valeur Totale Stock (DH)', totalStockValue.toStringAsFixed(2)]);
       rows.add(['Produits en Stock Faible', lowStockCount]);
       rows.add([]);
       
-      // Section Produits
+      
       rows.add(['=== INVENTAIRE COMPLET ===']);
       rows.add([
         'ID',
@@ -163,17 +163,17 @@ class ExportService {
         ]);
       }
 
-      // Convertir en CSV
+      
       String csv = const ListToCsvConverter().convert(rows);
 
-      // Sauvegarder le fichier
+      
       final directory = await _getExportDirectory();
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
       final filePath = '${directory.path}/rapport_complet_$timestamp.csv';
       final file = File(filePath);
       await file.writeAsString(csv);
 
-      // Partager le fichier
+      
       await Share.shareXFiles(
         [XFile(filePath)],
         subject: 'Rapport Complet Inventaire',
@@ -184,10 +184,10 @@ class ExportService {
     }
   }
 
-  /// Obtient le répertoire pour les exports
+  
   static Future<Directory> _getExportDirectory() async {
     if (Platform.isAndroid) {
-      // Pour Android, utiliser le dossier Downloads
+      
       final directory = await getExternalStorageDirectory();
       final exportDir = Directory('${directory!.path}/Exports');
       if (!await exportDir.exists()) {
@@ -195,7 +195,7 @@ class ExportService {
       }
       return exportDir;
     } else {
-      // Pour iOS et autres plateformes
+      
       return await getApplicationDocumentsDirectory();
     }
   }

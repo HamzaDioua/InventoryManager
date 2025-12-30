@@ -65,7 +65,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       minQuantity: minQty,
       price: price,
       imagePath: old?.imagePath ?? '',
-      // offline : au début on peut mettre qrData = reference
+      
       qrData: (old?.qrData.isNotEmpty == true) ? old!.qrData : reference,
     );
 

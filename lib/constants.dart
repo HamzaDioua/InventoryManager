@@ -1,9 +1,7 @@
 class Constants {
-  // Nom des tables
   static const String tableProducts = 'products';
   static const String tableStockMovements = 'stock_movements';
 
-  // Colonnes de la table Products
   static const String colId = 'id';
   static const String colName = 'name';
   static const String colReference = 'reference';
@@ -14,7 +12,6 @@ class Constants {
   static const String colImagePath = 'imagePath';
   static const String colQrData = 'qrData';
 
-  // Colonnes de la table Stock Movements
   static const String colMovementId = 'id';
   static const String colProductId = 'productId';
   static const String colType = 'type';

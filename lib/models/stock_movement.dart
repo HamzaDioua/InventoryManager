@@ -28,7 +28,6 @@ class StockMovement {
       Constants.colNote: note,
     };
     
-    // N'inclure l'ID que s'il n'est pas 0 (pour les updates)
     if (id != 0) {
       map[Constants.colMovementId] = id;
     }
