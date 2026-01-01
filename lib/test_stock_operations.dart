@@ -12,10 +12,10 @@ Future<void> testStockOperations() async {
   final dbService = DBService();
 
   
-  print('=== Cleaning database before tests ===');
+  print('Cleaning database before tests');
   await cleanDatabase(dbService);
 
-  print('\n=== Starting tests ===\n');
+  print('\nStarting tests\n');
 
   
   Product product1 = Product(
@@ -111,7 +111,7 @@ Future<void> testStockOperations() async {
   print('Total products in database: $totalProducts (expected: 3)\n');
 
   
-  print('=== Preparing test dataset ===');
+  print('Preparing test dataset');
   await cleanDatabase(dbService);
   await prepareTestData(dbService);
 
@@ -119,7 +119,7 @@ Future<void> testStockOperations() async {
   int totalProductsAfterTest = await dbService.getTotalProducts();
   double totalStockValueAfterTest = await dbService.getTotalStockValue();
   
-  print('\n=== Final Results ===');
+  print('\nFinal Results');
   print('Total products after test: $totalProductsAfterTest (expected: 10)');
   print('Total stock value after test: ${totalStockValueAfterTest.toStringAsFixed(2)}');
   
@@ -134,7 +134,7 @@ Future<void> testStockOperations() async {
   }
   print('Expected value: ${expectedValue.toStringAsFixed(2)}');
   
-  print('\n=== All tests completed ===');
+  print('\nAll tests completed');
 }
 
 Future<void> cleanDatabase(DBService dbService) async {
@@ -150,7 +150,7 @@ Future<void> cleanDatabase(DBService dbService) async {
   await db.execute('DELETE FROM sqlite_sequence WHERE name="products"');
   await db.execute('DELETE FROM sqlite_sequence WHERE name="stock_movements"');
   
-  print('✓ Database cleaned');
+  print('Database cleaned');
 }
 
 Future<void> prepareTestData(DBService dbService) async {
@@ -168,12 +168,12 @@ Future<void> prepareTestData(DBService dbService) async {
     );
     await dbService.insertProduct(product);
   }
-  print('✓ Added 10 test products');
+  print('Added 10 test products');
 
   
   for (int i = 1; i <= 5; i++) {
     await dbService.applyMovement(i, MovementType.inType, 5, 'Restocking Product $i');
     await dbService.applyMovement(i + 5, MovementType.outType, 3, 'Sale of Product ${i + 5}');
   }
-  print('✓ Applied 10 stock movements (5 in, 5 out)');
+  print('Applied 10 stock movements (5 in, 5 out)');
 }
