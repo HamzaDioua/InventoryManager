@@ -5,9 +5,8 @@ import '../models/stock_movement.dart';
 import '../services/db_service.dart';
 import '../services/export_service.dart';
 
-/// Pour le Dashboard (membre C)
 class DashboardMovementItem {
-  final bool isEntry; // true = entrée, false = sortie
+  final bool isEntry;
   final String productName;
   final String productReference;
   final int quantity;
@@ -30,31 +29,25 @@ class InventoryProvider extends ChangeNotifier {
   bool _initialized = false;
   bool _initializing = false;
 
-  // ---- Global state ----
   String? lastError;
 
-  // ---- Data ----
   List<Product> products = [];
   List<Product> lowStockProducts = [];
   List<StockMovement> allMovements = [];
   List<StockMovement> movementsForProduct = [];
   List<DashboardMovementItem> recentMovements = [];
 
-  // ---- Dashboard stats ----
   int totalProducts = 0;
-  int alertCount = 0; // low stock count
+  int alertCount = 0;
   double totalStockValue = 0.0;
 
-  // ---- UI filters (useful for Products list) ----
   String searchQuery = '';
-  String? selectedCategory; // null => all
+  String? selectedCategory;
 
-  // ---- Loading flags ----
   bool loadingProducts = false;
   bool loadingDashboard = false;
   bool loadingMovements = false;
 
-  // ============== INIT ==============
   Future<void> init() async {
     if (_initialized || _initializing) return;
     _initializing = true;
@@ -62,7 +55,6 @@ class InventoryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // assure DB is ready
       await _db.database;
       await seedIfEmpty();
       await refreshAll();
@@ -82,7 +74,6 @@ class InventoryProvider extends ChangeNotifier {
     ]);
   }
 
-  // ============== PRODUCTS ==============
   Future<void> refreshProducts() async {
     loadingProducts = true;
     lastError = null;
@@ -104,7 +95,7 @@ class InventoryProvider extends ChangeNotifier {
 
     try {
       ensureQrData(p);
-      await _db.insertProduct(p); // sets p.id
+      await _db.insertProduct(p);
       await refreshAll();
     } catch (e) {
       lastError = e.toString();
@@ -142,17 +133,14 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
-String productNameById(int productId) {
-  try {
-    return products.firstWhere((p) => p.id == productId).name;
-  } catch (_) {
-    return 'Produit #$productId';
+  String productNameById(int productId) {
+    try {
+      return products.firstWhere((p) => p.id == productId).name;
+    } catch (_) {
+      return 'Produit #$productId';
+    }
   }
-}
 
-
-
-  // Recherche “simple” (nom/ref) via DB
   Future<void> search(String query, {String? category}) async {
     loadingProducts = true;
     lastError = null;
@@ -170,49 +158,44 @@ String productNameById(int productId) {
     }
   }
 
+  Future<void> seedIfEmpty() async {
+    final existing = await _db.getAllProducts();
+    if (existing.isNotEmpty) return;
 
-Future<void> seedIfEmpty() async {
-  final existing = await _db.getAllProducts();
-  if (existing.isNotEmpty) return;
+    await _db.insertProduct(Product(
+      name: 'Smartphone Android',
+      reference: 'REF-001',
+      category: 'Électronique',
+      quantity: 5,
+      minQuantity: 3,
+      price: 3500,
+      imagePath: '',
+      qrData: 'REF-001',
+    ));
 
-  await _db.insertProduct(Product(
-    name: 'Smartphone Android',
-    reference: 'REF-001',
-    category: 'Électronique',
-    quantity: 5,
-    minQuantity: 3,
-    price: 3500,
-    imagePath: '',
-    qrData: 'REF-001',
-  ));
+    await _db.insertProduct(Product(
+      name: 'Laptop Pro',
+      reference: 'REF-002',
+      category: 'Électronique',
+      quantity: 2,
+      minQuantity: 4,
+      price: 8400,
+      imagePath: '',
+      qrData: 'REF-002',
+    ));
 
-  await _db.insertProduct(Product(
-    name: 'Laptop Pro',
-    reference: 'REF-002',
-    category: 'Électronique',
-    quantity: 2,
-    minQuantity: 4,
-    price: 8400,
-    imagePath: '',
-    qrData: 'REF-002',
-  ));
+    await _db.insertProduct(Product(
+      name: 'Clavier',
+      reference: 'REF-003',
+      category: 'Accessoires',
+      quantity: 12,
+      minQuantity: 5,
+      price: 250,
+      imagePath: '',
+      qrData: 'REF-003',
+    ));
+  }
 
-  await _db.insertProduct(Product(
-    name: 'Clavier',
-    reference: 'REF-003',
-    category: 'Accessoires',
-    quantity: 12,
-    minQuantity: 5,
-    price: 250,
-    imagePath: '',
-    qrData: 'REF-003',
-  ));
-}
-
-
-
-  // ============== SCAN HELPERS ==============
-  /// Cherche d’abord par qrData puis par reference
   Future<Product?> findProductByCode(String code) async {
     final c = code.trim();
     if (c.isEmpty) return null;
@@ -230,16 +213,12 @@ Future<void> seedIfEmpty() async {
     }
   }
 
-
-void ensureQrData(Product p) {
-  if (p.qrData.trim().isEmpty && p.reference.trim().isNotEmpty) {
-    p.qrData = p.reference; // QR = référence produit
+  void ensureQrData(Product p) {
+    if (p.qrData.trim().isEmpty && p.reference.trim().isNotEmpty) {
+      p.qrData = p.reference;
+    }
   }
-}
 
-
-
-  // ============== MOVEMENTS / STOCK ==============
   Future<void> refreshMovementsForProduct(int productId) async {
     loadingMovements = true;
     lastError = null;
@@ -281,7 +260,6 @@ void ensureQrData(Product p) {
 
     try {
       await _db.applyMovement(productId, type, quantity, (note ?? '').trim());
-      // refresh what matters
       await refreshAll();
       await refreshMovementsForProduct(productId);
     } catch (e) {
@@ -291,7 +269,6 @@ void ensureQrData(Product p) {
     }
   }
 
-  // ============== DASHBOARD / STATS ==============
   Future<void> refreshDashboard() async {
     loadingDashboard = true;
     lastError = null;
@@ -314,8 +291,6 @@ void ensureQrData(Product p) {
   }
 
   DashboardMovementItem _mapLatestMovement(Map<String, dynamic> m) {
-    // getLatestMovements SELECT returns:
-    // id, productId, type, quantity, date, note, name, reference
     final typeStr = (m['type'] ?? '').toString();
     final isEntry = typeStr == 'inType';
 
@@ -337,7 +312,6 @@ void ensureQrData(Product p) {
     );
   }
 
-  // Helpers for Stats page (sans DB supplémentaire)
   Map<String, double> get stockValueByCategory {
     final map = <String, double>{};
     for (final p in products) {
@@ -366,10 +340,8 @@ void ensureQrData(Product p) {
     return list;
   }
 
-  // Pour la page Alertes (low stock)
   bool isLowStock(Product p) => p.quantity < p.minQuantity;
 
-  // ============== EXPORT ==============
   Future<void> exportInventoryToCSV() async {
     lastError = null;
     notifyListeners();
@@ -388,7 +360,6 @@ void ensureQrData(Product p) {
     notifyListeners();
 
     try {
-      // Créer une map des noms de produits
       final productNamesMap = <int, String>{};
       for (final p in products) {
         if (p.id != null) {

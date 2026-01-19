@@ -154,7 +154,7 @@ Text(
 ),
 const SizedBox(height: 8),
 QRViewWidget(
-  data: widget.product.reference, // 🔥 QR basé sur la référence
+  data: widget.product.reference, 
   size: 160,
 ),
 

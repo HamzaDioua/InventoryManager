@@ -11,7 +11,7 @@ class LowStockPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
-        final low = provider.lowStockProducts; // vient du refreshDashboard()
+        final low = provider.lowStockProducts; 
 
         return Scaffold(
           appBar: AppBar(

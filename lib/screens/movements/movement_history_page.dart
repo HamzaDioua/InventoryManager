@@ -18,7 +18,7 @@ class MovementHistoryPage extends StatefulWidget {
 }
 
 class _MovementHistoryPageState extends State<MovementHistoryPage> {
-  String _filter = 'all'; // all | in | out
+  String _filter = 'all'; 
 
   @override
   void initState() {

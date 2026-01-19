@@ -69,11 +69,11 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  // -----------------------------
-  // Helpers (MAD formatting)
-  // -----------------------------
+  
+  
+  
   String _formatMadAxis(double v) {
-    // axe Y: court et lisible
+    
     if (v >= 1000000) {
       return '${(v / 1000000).toStringAsFixed(1)}M';
     }
@@ -84,7 +84,7 @@ class _StatsPageState extends State<StatsPage> {
   }
 
   String _formatMadFull(double v) {
-    // affichage dans UI si besoin (ex: 17 500 MAD)
+    
     final s = v.toStringAsFixed(0);
     final withSpace = s.replaceAllMapped(
       RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
@@ -94,18 +94,18 @@ class _StatsPageState extends State<StatsPage> {
   }
 
   double _niceInterval(double maxY) {
-    // interval "propre" pour l'axe Y
+    
     if (maxY <= 0) return 1;
     final candidates = <double>[500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
     for (final c in candidates) {
-      if (maxY / c <= 6) return c; // ~ <= 6 lignes
+      if (maxY / c <= 6) return c; 
     }
     return (maxY / 5).ceilToDouble();
   }
 
-  // -----------------------------
-  // Pie chart: entries vs exits
-  // -----------------------------
+  
+  
+  
   Widget _buildEntriesVsExitsChart(int entries, int exits) {
     final total = entries + exits;
 
@@ -170,9 +170,9 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  // -----------------------------
-  // Bar chart: value by category
-  // -----------------------------
+  
+  
+  
   Widget _buildValueByCategoryChart(Map<String, double> byCategory) {
     if (byCategory.isEmpty) {
       return Card(
@@ -191,7 +191,7 @@ class _StatsPageState extends State<StatsPage> {
 
     final maxVal = values.isEmpty ? 0.0 : values.reduce((a, b) => a > b ? a : b);
     final interval = _niceInterval(maxVal);
-    final maxY = (maxVal <= 0) ? 1.0 : (maxVal + interval); // un peu de marge en haut
+    final maxY = (maxVal <= 0) ? 1.0 : (maxVal + interval); 
 
     return Card(
       child: Padding(
@@ -228,7 +228,7 @@ class _StatsPageState extends State<StatsPage> {
                     );
                   }),
                   titlesData: FlTitlesData(
-                    // ✅ AXE Y FIXÉ: labels lisibles + espace réservé
+                    
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
@@ -277,7 +277,7 @@ class _StatsPageState extends State<StatsPage> {
                   ),
                   gridData: const FlGridData(show: true),
                   borderData: FlBorderData(show: false),
-                  // optionnel: afficher tooltip avec MAD complet
+                  
                   barTouchData: BarTouchData(
                     enabled: true,
                     touchTooltipData: BarTouchTooltipData(
@@ -300,9 +300,9 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  // -----------------------------
-  // List all movements
-  // -----------------------------
+  
+  
+  
   Widget _buildAllMovements(InventoryProvider provider) {
     final list = provider.allMovements;
 

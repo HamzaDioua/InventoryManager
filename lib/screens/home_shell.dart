@@ -14,7 +14,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 1; // start on Products (index 1)
+  int _index = 1; 
 
  final _pages = const [
   DashboardPage(),

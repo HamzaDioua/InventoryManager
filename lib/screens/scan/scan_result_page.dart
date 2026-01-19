@@ -81,7 +81,7 @@ class ScanResultPage extends StatelessWidget {
                   Text('Référence: ${prod.reference}', style: TextStyle(color: Colors.grey.shade700)),
                   const SizedBox(height: 16),
 
-                  // ✅ QR = reference
+                  
                   QRViewWidget(data: prod.reference, size: 180),
 
                   const SizedBox(height: 8),
